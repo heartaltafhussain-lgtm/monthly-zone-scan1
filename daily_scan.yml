@@ -1,0 +1,47 @@
+name: Daily GTF Zone Scan
+
+# ============================================
+# Run automatically at 9:30 PM IST (16:00 UTC)
+# Mon-Fri after market close
+# ============================================
+on:
+  schedule:
+    - cron: '0 16 * * 1-5'   # Weekdays 4:00 PM UTC = 9:30 PM IST
+  workflow_dispatch:           # Manual run button bhi hai
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60       # 5000 stocks ke liye 60 min ka time
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Create reports directory
+        run: mkdir -p reports
+
+      - name: Run GTF Zone Scanner
+        run: python scanner.py
+        env:
+          # yfinance ke liye timeout set
+          PYTHONUNBUFFERED: 1
+
+      - name: Commit and push CSV report
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "auto: daily GTF zone scan $(date +'%Y-%m-%d')"
+          file_pattern: 'reports/*.csv'
+          commit_user_name: 'GTF Scanner Bot'
+          commit_user_email: 'bot@users.noreply.github.com'
